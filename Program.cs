@@ -5,6 +5,9 @@ using System.Text;
 using System.Text.Json.Serialization;
 using UsersApi.Data;
 using UsersApi.Services;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +55,31 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var clientId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        // fallback to IP address
+        if (string.IsNullOrEmpty(clientId))
+        {
+            clientId = context.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: clientId,
+            factory: partition => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1)
+            }
+        );
+    });
+});
 
 var app = builder.Build();
 
@@ -64,7 +92,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection(); 
+app.UseHttpsRedirection();
+
+app.UseRateLimiter();
 
 // Authentication
 app.UseAuthentication();

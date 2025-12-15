@@ -3,6 +3,7 @@ using UsersApi.Models;
 using UsersApi.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace UsersApi.Controllers
 {
@@ -26,6 +27,7 @@ namespace UsersApi.Controllers
         /// <returns>A list of all users that exist and their attributes</returns>
         [Authorize]
         [HttpGet]
+        [EnableRateLimiting("fixed")]
         public async Task<ActionResult<List<User>>> Get([FromQuery] bool? includeDeleted)
         {
             var users = await _userService.GetAllUsers(includeDeleted);
@@ -72,6 +74,7 @@ namespace UsersApi.Controllers
 
         [Authorize]
         [HttpPut("{id:int}")]
+        [EnableRateLimiting("fixed")]
         public async Task<ActionResult<User>> UpdateUser(int id, [FromBody] UpdateUserDto request)
         {
             var result = await _userService.UpdateUser(id, request);
@@ -92,6 +95,7 @@ namespace UsersApi.Controllers
 
         [Authorize]
         [HttpPost("/users")]
+        [EnableRateLimiting("fixed")]
         public async Task<ActionResult<User>> CreateUser(CreateUserDto request)
         {
             var result = await _userService.CreateUser(request);
@@ -109,9 +113,10 @@ namespace UsersApi.Controllers
             return CreatedAtAction(nameof(Get), new { id = result.Data!.UserId }, result.Data);
 
         }
-        
+
         [Authorize]
         [HttpDelete("{id:int}")]
+        [EnableRateLimiting("fixed")]
         public async Task<ActionResult> DeleteUser(int id)
         {
             var result = await _userService.DeleteUser(id);

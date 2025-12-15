@@ -14,7 +14,7 @@ namespace UsersApi.Services
       _configuration = configuration;
     }
 
-    public string GenerateToken()
+    public string GenerateToken(string clientId)
     {
       var jwtSettings = _configuration.GetSection("JwtSettings");
       var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
@@ -22,7 +22,7 @@ namespace UsersApi.Services
       var claims = new List<Claim>
       {
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()), // unique id for the token
-        new Claim(JwtRegisteredClaimNames.Sub, "system-to-system")
+        new Claim(JwtRegisteredClaimNames.Sub, clientId)
       };
 
       // create the key

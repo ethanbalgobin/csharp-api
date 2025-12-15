@@ -33,7 +33,7 @@ namespace UsersApi.Controllers
         return Unauthorized(new { error = "invalid_client" });
       }
 
-      var token = _tokenService.GenerateToken();
+      var token = _tokenService.GenerateToken(request.ClientId);
 
       return Ok(new
       {
